@@ -1,1 +1,8 @@
 blank_issues_enabled: false
+contact_links:
+  - name: Question or setup help
+    url: https://github.com/leinemann/ha-meter-vision/discussions
+    about: Ask in Discussions. The setup guide (docs/setup-guide.md) answers most camera and model questions.
+  - name: Security vulnerability
+    url: https://github.com/leinemann/ha-meter-vision/security/advisories/new
+    about: Report it privately, never in a public issue.

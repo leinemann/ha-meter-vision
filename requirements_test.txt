@@ -1,3 +1,5 @@
-pytest-homeassistant-custom-component
-ruff
-mypy
+# Pinned so CI is reproducible; Dependabot proposes updates weekly.
+# pytest-homeassistant-custom-component pins the Home Assistant core the tests run on.
+pytest-homeassistant-custom-component==0.13.316
+ruff==0.17.6
+mypy==2.4.1
