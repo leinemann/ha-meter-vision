@@ -6,8 +6,17 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.3] - 2026-12-03
+
 ### Fixed
 
+- **A last wheel caught between 9 and 0 no longer takes the reading down.** An idle meter can stop with its
+  last wheel half turned from 9 to 0. The model sometimes writes that wheel as 0 while the wheel to its left
+  is still on its lower number, so 140.909 is read as 140.900. Every frame repeats it, and after three
+  rounds the low reading won the median: the sensor dropped by 9 L and rose again once the wheel settled.
+  A rolling last wheel read as 0 now gives a reading whose range reaches the next number of the first wheel
+  that is not 0 (up to two wheels), the window keeps each reading's range, and the reading holds. The
+  prompt also spells out the 9 → 0 carry. Saved state from earlier versions is restored as before.
 - **Minimum Home Assistant version is now 2025.10.** Setup has always
   failed on 2025.8 and 2025.9 (the `set_reading` action needs a newer helper), which `hacs.json` allowed. CI now runs the tests on the minimum version.
 
