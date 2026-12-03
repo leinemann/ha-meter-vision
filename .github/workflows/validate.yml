@@ -1,7 +1,9 @@
 name: Validate
 
 on:
+  # Branches are checked through their pull request; main is checked again for the release.
   push:
+    branches: [main]
   pull_request:
   schedule:
     - cron: "0 3 * * 1"
@@ -31,7 +33,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # home-assistant/actions publishes no releases: pinned to master as of 2026-11-18.
+      # home-assistant/actions publishes no releases: pinned to a master commit, kept current by Dependabot.
       - uses: home-assistant/actions/hassfest@9e9565e68f5a70d874202871f4c4064d23814235 # master
 
   tests:
@@ -51,6 +53,33 @@ jobs:
       - run: pip install -r requirements_test.txt
       - run: scripts/check.sh
 
+  # The oldest Home Assistant that hacs.json allows must actually run the integration.
+  # When raising "homeassistant" in hacs.json, pick the pytest-homeassistant-custom-component
+  # release that pins that version (its requirements name homeassistant==X).
+  tests-minimum:
+    name: Tests on the minimum Home Assistant
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+      # pycares 5 breaks the aiodns that Home Assistant 2025.10 pins.
+      - run: pip install pytest-homeassistant-custom-component==0.13.285 "pycares<5"
+      - name: Installed Home Assistant matches hacs.json
+        run: |
+          WANT=$(jq -r .homeassistant hacs.json)
+          HAVE=$(python -c 'from homeassistant.const import __version__; print(__version__)')
+          echo "hacs.json: $WANT, installed: $HAVE"
+          test "$WANT" = "$HAVE"
+      - run: scripts/check.sh
+        env:
+          TESTS_ONLY: "1"
+
   # Releasing = changing "version" in manifest.json on main. Once every check
   # above is green, the tag and the GitHub release are created automatically,
   # with the matching CHANGELOG.md section as notes. main only changes through a
@@ -58,7 +87,7 @@ jobs:
   # The only job allowed to write: it creates the tag and the release.
   release:
     name: Release
-    needs: [hacs, hassfest, tests]
+    needs: [hacs, hassfest, tests, tests-minimum]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:

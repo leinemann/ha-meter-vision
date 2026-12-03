@@ -37,7 +37,7 @@ two numbers can turn `140.925 m³` into `1139.93` or `11140.93`, and once such a
 - **A large vision model reads the frame.** It sees the whole meter the way a person does, not a set of
   fixed digit boxes, and says when it is unsure.
 - **A strict plausibility check sits between the model and your statistics.** A counter never goes
-  back and only grows so fast. Large jumps wait for confirmation, and impossible ones are never accepted.
+  back and only grows so fast. A jump counts only after readings agree on it for two hours, and impossible ones never do.
 - **A median, not a confirmation.** Replayed on two real days of a glitching camera, the usual "accept
   a jump once the next reading confirms it" ended 1 m³ too high; the median never left the true range.
 - **The last wheel is allowed to move.** It turns all the time, so it is often caught between two
@@ -71,7 +71,7 @@ timer → (light on, warm-up) → frame → (light off) → AI Task: "copy the d
 
 ## Requirements
 
-- Home Assistant 2025.8 or newer.
+- Home Assistant 2025.10 or newer.
 - A camera entity that shows the counter. See [camera options](docs/setup-guide.md#1-the-camera).
 - An AI Task entity that reads images, from any of the providers above. See
   [the AI model](docs/setup-guide.md#2-the-ai-model) and [model and cost](docs/setup-guide.md#3-model-and-cost).
@@ -171,7 +171,7 @@ language of Home Assistant (English and Italian).
 | `binary_sensor.water_meter_reading_in_progress` | `on` while a reading runs. |
 | `button.water_meter_read_now` | Reads the meter now. |
 | `switch.water_meter_automatic_reading` | Readings at every interval (the button works either way). |
-| `number.water_meter_max_increase` | Largest increase accepted between two readings one interval apart; more needs confirmation. The default depends on the unit (for example 300 L, 0.3 m³ of water, 1 m³ of gas, 5 kWh). |
+| `number.water_meter_max_increase` | Largest increase accepted between two readings one interval apart; more counts only after readings agree on it for two hours. The default depends on the unit (for example 300 L, 0.3 m³ of water, 1 m³ of gas, 5 kWh). |
 
 The clean frame is also kept in the media folder (`meter_vision/water_meter.jpg`), never under
 `/config/www`. Both images are taken once per reading and served by Home Assistant: opening a dashboard
@@ -255,8 +255,10 @@ python -m venv .venv && . .venv/bin/activate && pip install -r requirements_test
 scripts/check.sh
 ```
 
-The version lives only in `manifest.json`. Pushing a new one to `main` publishes the release once the
-checks pass. See [`CLAUDE.md`](CLAUDE.md) for the layout of the code.
+See [`CONTRIBUTING.md`](CONTRIBUTING.md) for how pull requests are checked and how releases happen, and
+[`CLAUDE.md`](CLAUDE.md) for the layout of the code. Questions go to
+[Discussions](https://github.com/leinemann/ha-meter-vision/discussions) (see [`SUPPORT.md`](SUPPORT.md)), and everyone
+taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 ## Credits and license
 

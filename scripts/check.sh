@@ -14,6 +14,12 @@ for component, module in (("frontend", "hass_frontend"), ("camera", "turbojpeg")
         subprocess.check_call([sys.executable, "-m", "pip", "install", "-q", *manifest["requirements"]])
 PY
 
+# TESTS_ONLY=1 runs just the tests, without the coverage gate: CI uses it on the oldest supported
+# Home Assistant, where lint, types and coverage would only repeat the main job.
+if [ "${TESTS_ONLY:-}" = 1 ]; then
+    exec pytest -q "$@"
+fi
+
 ruff check .
 ruff format --check .
 mypy
