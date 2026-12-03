@@ -94,8 +94,7 @@ def build_instructions(
         "A wheel caught between two numbers: write the LOWER one (between 9 and 0, write 9). This is normal, "
         f"especially for the last wheel, which turns all the time: never write {UNREADABLE_MARK} for a wheel that "
         "is only between two numbers.",
-        "When a wheel turns from 9 to 0, the wheel to its left turns with it: write both as their LOWER numbers "
-        "(1399 turning to 1400 is written 1399, never 1300 or 1400).",
+        "A wheel turning from 9 to 0 turns the one to its left too: write both LOWER (1399 turning to 1400 is 1399).",
         "last_wheel_rolling: true when the last wheel shows parts of two numbers, false when it shows one clearly.",
         f"A wheel that is blurred, hidden, reflected or not clearly readable: write {UNREADABLE_MARK} in its place. "
         f"Never guess a digit. If you cannot find the counter at all, write {UNREADABLE_MARK}.",

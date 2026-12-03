@@ -201,4 +201,4 @@ def test_instructions_with_dials() -> None:
     assert "1 small round dial(s)" in text and "(x0.0001)" in text
     assert "small dials and pointers" not in text
     assert "never write X for a wheel that is only between two numbers" in text
-    assert "1399 turning to 1400 is written 1399" in text
+    assert "1399 turning to 1400 is 1399" in text
