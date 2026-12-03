@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Minimum Home Assistant version is now 2025.10.** Setup has always
+  failed on 2025.8 and 2025.9 (the `set_reading` action needs a newer helper), which `hacs.json` allowed. CI now runs the tests on the minimum version.
+
 ## [0.3.2] - 2026-11-18
 
 ### Fixed

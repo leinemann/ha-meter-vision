@@ -9,7 +9,7 @@ a `Based on … ha-ai-meter-reader v1.0.1` line, and `NOTICE.md` lists the chang
 
 Home Assistant custom integration (`custom_components/meter_vision`) that reads the counter of a water,
 gas or energy meter from a camera frame through any AI Task entity, checks each reading for plausibility
-and exposes a `total_increasing` sensor for the Energy dashboard. It bundles a dashboard card. Distributed
+and exposes a `total` sensor for the Energy dashboard. It bundles a dashboard card. Distributed
 through HACS (category `integration`; from Home Assistant 2026.11 HACS is built in as the Marketplace).
 
 Answer the maintainer in the language they write in. Code, comments, commit messages, entity IDs and the
