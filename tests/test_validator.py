@@ -58,6 +58,17 @@ def test_a_small_step_down_joins_the_window_and_is_outvoted() -> None:
     assert validator.value == 140.926
 
 
+def test_an_idle_meter_stopped_mid_carry_does_not_take_the_reading_down() -> None:
+    # The reported case: the last wheel stops between 9 and 0 at 140.909 and every
+    # frame is read 140.900. With one step of tolerance the repeated low reading
+    # won the median and the reading dropped by 9 L; the carry range keeps it.
+    validator = _validator(140.909)
+    _feed(validator, [140.900] * 6, max_increase=0.3, tolerance=0.1)
+    assert validator.value == 140.909
+    _feed(validator, [140.910] * 3, start=7, max_increase=0.3, tolerance=0.001)
+    assert validator.value == 140.910  # the wheel completes its turn: the reading moves on
+
+
 def test_a_single_misread_never_reaches_the_reading() -> None:
     validator = _validator(1250922)
     outcomes = _feed(validator, [1250930, 1251122, 1250940, 1250950])  # +192 L misread, within the gate

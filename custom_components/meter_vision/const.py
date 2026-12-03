@@ -87,6 +87,11 @@ MAX_DIALS: Final = 4
 # The last wheel turns while the first dial passes 9 → 0: a rolling wheel with that
 # dial at this digit or below may already be on the higher number (the range is widened).
 ROLLOVER_DIAL_MAX: Final = 2
+# A rolling last wheel read as 0 may be a 9 → 0 carry written as 0 (140.909 read as
+# 140.900): the range covers up to this many trailing 0 wheels (two: up to 100 steps).
+# More would open the validator's gate far below the reading; a carry across three
+# wheels happens once every thousand steps.
+CARRY_WHEELS_MAX: Final = 2
 
 # ------------------------------------------------------------ plausibility
 # The published reading is the median of the last WINDOW_SIZE plausible readings:
