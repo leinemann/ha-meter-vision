@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Based on validator.py of ha-ai-meter-reader v1.0.1 (https://github.com/artech-lab/ha-ai-meter-reader).
 # Modified for Meter Vision: the published reading is the median of a window of
-# plausible readings, not the last reading confirmed by the next one.
+# plausible readings, not the last reading confirmed by the next one; each reading keeps its range.
 """Plausibility check of the readings: pure Python, no Home Assistant imports.
 
 Why a median: a camera that misreads tends to repeat the *same* misread on the
@@ -99,6 +99,13 @@ class Outcome(StrEnum):
 class _Point:
     value: float
     at: datetime
+    tolerance: float = 0.0  # how far above ``value`` the meter may really be
+
+
+def _point(item: list[Any]) -> _Point:
+    """A stored point: [value, time, tolerance], or [value, time] as saved before the tolerance was kept."""
+    tolerance = float(item[2]) if len(item) > 2 else 0.0
+    return _Point(float(item[0]), datetime.fromisoformat(item[1]), tolerance)
 
 
 def _median(points: list[_Point]) -> float:
@@ -143,10 +150,10 @@ class ReadingValidator:
         periods = min(max((now - newest.at) / interval, 1.0), GROWTH_CAP_PERIODS) if interval.total_seconds() else 1
         low = self.value - max(max_increase, tolerance)
         high = max(self.value, newest.value) + max_increase * periods
-        point = _Point(value, now)
+        point = _Point(value, now, tolerance)
         if low - _EPSILON <= value <= high + _EPSILON:
             self.pending = []
-            self._add(point, tolerance)
+            self._add(point)
             return Outcome.ACCEPTED
         outcome = Outcome.DECREASE if value < low else Outcome.IMPLAUSIBLE
         span = max(now - self.value_at, MAX_JUMP_SPAN)
@@ -196,7 +203,7 @@ class ReadingValidator:
             self.rebased_from = _Point(self.value, point.at)
         self.pending, self.window, self.value = [], [], None
         for p in run[-WINDOW_SIZE:]:
-            self._add(p)
+            self._add(p, hold=False)
         return Outcome.ACCEPTED
 
     def _start(self, point: _Point, band: float) -> Outcome:
@@ -210,15 +217,19 @@ class ReadingValidator:
             return Outcome.UNCONFIRMED
         self.pending = []
         for p in agreeing:
-            self._add(p)
+            self._add(p, hold=False)
         return Outcome.ACCEPTED
 
-    def _add(self, point: _Point, tolerance: float = 0.0) -> None:
+    def _add(self, point: _Point, hold: bool = True) -> None:
         self.window = [*self.window, point][-WINDOW_SIZE:]
         median = _median(self.window)
         # A last wheel flipping between two numbers moves the median by one step
-        # and back: keep the value unless it drops by more than that step.
-        if self.value is None or not 0 < self.value - median <= tolerance + _EPSILON:
+        # and back: keep the value unless it drops by more than the widest range in
+        # the window. The window's, not the newest reading's: a meter stopped
+        # mid-carry fills it with readings up to 100 steps low (reading.py), and they
+        # outvote the first settled reading after the wheel completes its turn.
+        tolerance = max(p.tolerance for p in self.window)
+        if not hold or self.value is None or not 0 < self.value - median <= tolerance + _EPSILON:
             self.value = median
         self.value_at = point.at
 
@@ -242,8 +253,8 @@ class ReadingValidator:
         return {
             "value": self.value,
             "value_at": self.value_at.isoformat() if self.value_at else None,
-            "window": [[p.value, p.at.isoformat()] for p in self.window],
-            "pending": [[p.value, p.at.isoformat()] for p in self.pending],
+            "window": [[p.value, p.at.isoformat(), p.tolerance] for p in self.window],
+            "pending": [[p.value, p.at.isoformat(), p.tolerance] for p in self.pending],
             "rebased_from": [self.rebased_from.value, self.rebased_from.at.isoformat()] if self.rebased_from else None,
         }
 
@@ -256,11 +267,11 @@ class ReadingValidator:
         try:
             if data.get("value") is not None and data.get("value_at"):
                 value, at = float(data["value"]), datetime.fromisoformat(data["value_at"])
-                window = [_Point(float(v), datetime.fromisoformat(t)) for v, t in data.get("window") or []]
+                window = [_point(item) for item in data.get("window") or []]
                 # State saved by the first release has no window: fill one with its value.
                 validator.window = window[-WINDOW_SIZE:] or [_Point(value, at)] * WINDOW_SIZE
                 validator.value, validator.value_at = value, at  # the published value, hysteresis included
-            validator.pending = [_Point(float(v), datetime.fromisoformat(t)) for v, t in data.get("pending") or []]
+            validator.pending = [_point(item) for item in data.get("pending") or []]
             if origin := data.get("rebased_from"):
                 validator.rebased_from = _Point(float(origin[0]), datetime.fromisoformat(origin[1]))
         except (TypeError, ValueError):

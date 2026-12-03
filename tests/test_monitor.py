@@ -244,7 +244,7 @@ async def test_state_survives_a_restart(hass: HomeAssistant, freezer: FrozenDate
     await hass.config_entries.async_reload(entry.entry_id)
     await hass.async_block_till_done()
     assert entry.runtime_data.validator.as_dict()["window"] == window
-    assert [v for v, _ in window] == [1250922] * 4 + [1250990]
+    assert [v for v, *_ in window] == [1250922] * 4 + [1250990]
     assert _state(hass, RESULT) == "accepted"
     assert entry.runtime_data.frame is not None
 
