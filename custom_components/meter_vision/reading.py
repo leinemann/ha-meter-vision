@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # Based on reading.py of ha-ai-meter-reader v1.0.1 (https://github.com/artech-lab/ha-ai-meter-reader).
-# Modified for Meter Vision: rolling last wheel, optional pointer dials, readings as a range.
+# Modified for Meter Vision: rolling last wheel and 9 -> 0 carry, optional pointer dials, readings as a range.
 """Prompt, output schema and parsing of one meter reading.
 
 Pure Python, no Home Assistant imports besides the constants. The prompt is in
@@ -12,7 +12,9 @@ A reading is a range, not a point: ``value`` is the lowest value the frame is
 consistent with and ``tolerance`` how far above it the meter may really be.
 The last wheel of a counter turns continuously and is often caught between two
 numbers; the model writes the lower one, so the true value lies within one step
-of the last digit read. The validator uses that range to tell a wheel in motion
+of the last digit read, or up to the next number of the first wheel that is
+not 0 when a rolling last wheel reads 0 (a 9 → 0 carry the model may have
+written as 0). The validator uses that range to tell a wheel in motion
 (``value`` just below the accepted reading) from a real decrease.
 """
 
@@ -23,7 +25,7 @@ from enum import StrEnum
 import re
 from typing import Any
 
-from .const import MIN_CONFIDENCE, ROLLOVER_DIAL_MAX, MeterType
+from .const import CARRY_WHEELS_MAX, MIN_CONFIDENCE, ROLLOVER_DIAL_MAX, MeterType
 
 
 class Problem(StrEnum):
@@ -92,6 +94,7 @@ def build_instructions(
         "A wheel caught between two numbers: write the LOWER one (between 9 and 0, write 9). This is normal, "
         f"especially for the last wheel, which turns all the time: never write {UNREADABLE_MARK} for a wheel that "
         "is only between two numbers.",
+        "A wheel turning from 9 to 0 turns the one to its left too: write both LOWER (1399 turning to 1400 is 1399).",
         "last_wheel_rolling: true when the last wheel shows parts of two numbers, false when it shows one clearly.",
         f"A wheel that is blurred, hidden, reflected or not clearly readable: write {UNREADABLE_MARK} in its place. "
         f"Never guess a digit. If you cannot find the counter at all, write {UNREADABLE_MARK}.",
@@ -199,6 +202,15 @@ def parse_reading(data: Any, digits: int = 0, decimals: int = 0, dials: int = 0)
         # model, so the value is never raised on them: only the range is widened.
         if rolling and int(dials_raw[0]) <= ROLLOVER_DIAL_MAX:
             tolerance += step
+    # A rolling last wheel read as 0 may be a 9 → 0 carry with the model writing
+    # the wheels that turn from 9 as their higher number, 0, and the wheel left of
+    # them as its lower one: 140.909 read as 140.900. The value is still the lowest
+    # the frame is consistent with; the range must reach the next number of the
+    # first wheel that is not 0. An idle meter stops mid-carry and repeats the same
+    # frame, so without this the low reading wins the median (validator.py).
+    if rolling and not last_unknown and wheels.endswith("0"):
+        carry = min(len(wheels) - len(wheels.rstrip("0")), CARRY_WHEELS_MAX)
+        tolerance = max(tolerance, step * 10**carry)
     shown = wheels.zfill(digits) if digits else wheels
     if last_unknown:
         shown = shown[:-1] + UNREADABLE_MARK

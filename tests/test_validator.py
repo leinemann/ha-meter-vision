@@ -58,6 +58,30 @@ def test_a_small_step_down_joins_the_window_and_is_outvoted() -> None:
     assert validator.value == 140.926
 
 
+def test_an_idle_meter_stopped_mid_carry_does_not_take_the_reading_down() -> None:
+    # The reported case: the last wheel stops between 9 and 0 at 140.909 and every
+    # frame is read 140.900. With one step of tolerance the repeated low reading
+    # won the median and the reading dropped by 9 L; the carry range keeps it.
+    validator = _validator(140.909)
+    _feed(validator, [140.900] * 6, max_increase=0.3, tolerance=0.1)
+    assert validator.value == 140.909
+    # The wheel completes its turn. The carry readings still hold the majority,
+    # and their range still covers the reading: it never steps down meanwhile.
+    published = []
+    for i in range(3):
+        _feed(validator, [140.910], start=7 + i, max_increase=0.3, tolerance=0.001)
+        published.append(validator.value)
+    assert published == [140.909, 140.909, 140.910]
+
+
+def test_a_carry_range_survives_a_restart() -> None:
+    validator = _validator(140.909)
+    _feed(validator, [140.900] * 6, max_increase=0.3, tolerance=0.1)
+    restored = ReadingValidator.from_dict(validator.as_dict())
+    _feed(restored, [140.910], start=7, max_increase=0.3, tolerance=0.001)
+    assert restored.value == 140.909
+
+
 def test_a_single_misread_never_reaches_the_reading() -> None:
     validator = _validator(1250922)
     outcomes = _feed(validator, [1250930, 1251122, 1250940, 1250950])  # +192 L misread, within the gate
@@ -251,3 +275,11 @@ def test_two_upward_runs_in_a_row_can_still_be_undone() -> None:
     assert validator.rebased_from.value == 140.915  # the first origin, not 141.9
     _feed(validator, [140.916] * n, start=2 * n + 1, max_increase=0.3, tolerance=0.0001)
     assert validator.value == 140.916
+
+
+def test_points_saved_without_a_tolerance_are_restored() -> None:
+    data = _validator(140.909).as_dict()
+    data["window"] = [item[:2] for item in data["window"]]
+    restored = ReadingValidator.from_dict(data)
+    assert restored.value == 140.909
+    assert [p.tolerance for p in restored.window] == [0.0] * WINDOW_SIZE

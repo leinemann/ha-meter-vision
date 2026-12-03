@@ -71,7 +71,7 @@ def test_instructions() -> None:
     plain = build_instructions(MeterType.WATER)
     assert "exactly 8" not in plain and "decimal part" not in plain and "NOTES" not in plain
     # Rules are numbered without gaps.
-    assert "\n1. " in plain and "\n5. " in plain and "\n6. " not in plain
+    assert "\n1. " in plain and "\n6. " in plain and "\n7. " not in plain
 
 
 # ---------------------------------------------------------------- Meter Vision additions
@@ -85,6 +85,35 @@ def test_a_rolling_last_wheel_is_a_reading_with_one_step_of_tolerance() -> None:
     assert reading.value == 140.925
     assert reading.tolerance == 0.001
     assert reading.rolling is True
+
+
+@pytest.mark.parametrize(
+    ("digits", "tolerance"),
+    [
+        ("00140900", 0.1),  # the reported frame: 140.909 rolling to 140.910, written 140.900
+        ("00140890", 0.01),  # 140.889 rolling to 140.890, written with the last wheel at 0
+        ("00140800", 0.1),  # a carry across two wheels: 140.899 written 140.800
+        ("00141000", 0.1),  # three trailing zeros: capped at two wheels
+    ],
+)
+def test_a_rolling_last_wheel_at_0_may_be_a_carry_from_9(digits: str, tolerance: float) -> None:
+    # The model may write a wheel turning from 9 to 0 as 0 and the wheel to its
+    # left, which turns with it, as its lower number: the frame is consistent with
+    # anything up to the next number of the first wheel that is not 0.
+    reading = parse_reading({"digits": digits, "last_wheel_rolling": True, "confidence": 8}, **FERRO)
+    assert reading.value == int(digits) / 1000
+    assert reading.tolerance == tolerance
+
+
+def test_a_settled_last_wheel_at_0_keeps_one_step_of_tolerance() -> None:
+    reading = parse_reading({"digits": "00140900", "last_wheel_rolling": False, "confidence": 8}, **FERRO)
+    assert reading.tolerance == 0.001
+
+
+def test_a_rolling_last_wheel_at_0_with_a_dial_keeps_the_dial_and_widens_the_range() -> None:
+    data = {"digits": "00140900", "dials": "9", "last_wheel_rolling": True, "confidence": 8}
+    reading = parse_reading(data, **FERRO, dials=1)
+    assert (reading.value, reading.tolerance, reading.dials_used) == (140.9009, 0.1, True)
 
 
 def test_only_the_last_wheel_unreadable_gives_a_lower_bound() -> None:
@@ -126,6 +155,7 @@ def test_a_rolling_wheel_with_the_dial_just_past_0_widens_the_range(dial: str, v
     [
         ("00140926", True, 140.9261),  # rolling 5 → 6, but the model wrote the higher number
         ("00140925", True, 140.9251),  # wheel settled on 5, rolling flag set by mistake
+        ("00140900", True, 140.9095),  # rolling 9 → 0, written 0 with the wheel to its left still on 0
     ],
 )
 def test_the_value_is_never_above_the_meter(wheels: str, rolling: bool, true_value: float) -> None:
@@ -171,3 +201,4 @@ def test_instructions_with_dials() -> None:
     assert "1 small round dial(s)" in text and "(x0.0001)" in text
     assert "small dials and pointers" not in text
     assert "never write X for a wheel that is only between two numbers" in text
+    assert "1399 turning to 1400 is 1399" in text

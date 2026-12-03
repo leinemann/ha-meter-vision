@@ -13,6 +13,8 @@ It is distributed under the same licence (see [`LICENSE`](LICENSE)).
   and is told never to mark such a wheel unreadable. Readings carry a tolerance. An unreadable last
   wheel alone gives a lower bound instead of a rejected frame. Optional pointer dials
   (`pointer_dials` option) add decimals and widen the range of a rolling last wheel.
+  A rolling last wheel read as 0 widens the range to cover a 9 → 0 carry written as 0; the validator
+  keeps each reading's range in its window.
 - `validator.py` (0.2.0): rewritten. The published reading is the median of a window of plausible
   readings, with a capped growth gate, instead of the last reading confirmed by the next one; the reading
   sensor is `total` instead of `total_increasing`; the current reading is required at setup.
