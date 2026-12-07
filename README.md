@@ -8,7 +8,10 @@
 **Read analog water, gas and electricity meters in Home Assistant with a camera and the vision model of
 your choice: Claude, ChatGPT (OpenAI), Gemini or a local model through Ollama.**
 
-<img src="images/card.jpg" alt="The Meter Vision dashboard card in light and dark mode: the reading drawn as a meter counter, consumption today, yesterday and the last 24 hours, an hourly chart, the last camera frame and the confidence of the reading" width="720">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="images/card-dark.png">
+  <img src="images/card-light.png" alt="The Meter Vision dashboard card: the reading drawn as a meter counter, consumption today, yesterday and the last 24 hours, an hourly chart, the last camera frame and the confidence of the reading" width="420">
+</picture>
 
 *The bundled dashboard card, with fictional demo values.*
 
