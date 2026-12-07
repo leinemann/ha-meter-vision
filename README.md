@@ -5,7 +5,12 @@
 [![Validate](https://github.com/leinemann/ha-meter-vision/actions/workflows/validate.yml/badge.svg)](https://github.com/leinemann/ha-meter-vision/actions/workflows/validate.yml)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](LICENSE)
 
-**Read water, gas and electricity meters with a camera and the vision model of your choice.**
+**Read analog water, gas and electricity meters in Home Assistant with a camera and the vision model of
+your choice: Claude, ChatGPT (OpenAI), Gemini or a local model through Ollama.**
+
+<img src="images/card.jpg" alt="The Meter Vision dashboard card in light and dark mode: the reading drawn as a meter counter, consumption today, yesterday and the last 24 hours, an hourly chart, the last camera frame and the confidence of the reading" width="720">
+
+*The bundled dashboard card, with fictional demo values.*
 
 Point a camera at the counter, let a vision model copy the digits, and get a reading sensor ready for
 the Energy dashboard. Every reading is checked before it is used, so a misread digit never reaches your
@@ -28,9 +33,9 @@ cloud model behind it.
 > ESPHome, or an AI-on-the-Edge device you already have), each AI provider, model choice and cost per
 > reading, and mounting the camera without glare or spiders.
 
-## Why another meter reader
+## Why another meter reader: an alternative to AI-on-the-Edge
 
-Classic on-device OCR (AI-on-the-Edge) works well until it doesn't. A reflection or a wheel caught between
+Classic on-device OCR ([AI-on-the-Edge](https://github.com/jomjol/AI-on-the-edge-device)) works well until it doesn't. A reflection or a wheel caught between
 two numbers can turn `140.925 m³` into `1139.93` or `11140.93`, and once such a value is in a
 `total_increasing` sensor the statistics are wrong for good. Meter Vision does four things differently:
 
@@ -231,6 +236,29 @@ which the validator allows for. With a dial, the wheel turns while the first dia
 when the wheel is rolling and the dial reads 0, 1 or 2, the wheel may already be on the higher number,
 so the range is widened by one wheel step. The value itself is never raised on the model's word: a
 wrongly set rolling flag must not push the reading above the meter.
+
+## FAQ
+
+**Can I keep my AI-on-the-Edge ESP32-CAM?** Yes. Use it as a plain camera through its
+`/capture_with_flashlight` URL, and keep its own digit recognition running side by side while you
+compare. See [Option B in the setup guide](docs/setup-guide.md#option-b-an-ai-on-the-edge-device-you-already-have).
+
+**Does it need the cloud?** No. With [Ollama](docs/setup-guide.md#a-local-qwen-vision-model-through-ollama)
+and a vision model such as Qwen-VL the frames never leave your network. A cloud model can be the fallback.
+
+**What does a reading cost?** Nothing with a local model. Reading every 15 minutes with Claude Haiku
+costs about half a dollar a month (an estimate). See [model and cost](docs/setup-guide.md#3-model-and-cost).
+
+**Which meters does it read?** Mechanical counters with number wheels: water, gas, electricity and heat
+meters, with red decimal wheels and optional pointer dials. Any camera entity of Home Assistant works,
+from a few-euro ESP32-CAM with ESPHome to an IP camera.
+
+**Does a misread digit spoil my Energy dashboard?** No. Every reading goes through the
+[plausibility rules](#plausibility-rules) first, and the published value is the median of the last
+plausible readings.
+
+**How is it related to ha-ai-meter-reader?** It is a fork with its own domain, so both can be installed
+side by side. See [Credits and license](#credits-and-license).
 
 ## Troubleshooting
 

@@ -6,6 +6,11 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Documentation
+
+- README: a screenshot of the card, an FAQ, and plainer wording on what the integration reads and with
+  which models. A social preview image for links to the repository.
+
 ## [0.3.3] - 2026-12-03
 
 ### Fixed
