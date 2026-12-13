@@ -18,7 +18,7 @@ README stay in English. User-facing strings exist in English and Italian.
 ## Commands
 
 ```bash
-python -m venv .venv && . .venv/bin/activate && pip install -r requirements_test.txt   # once (Python 3.13)
+python -m venv .venv && . .venv/bin/activate && pip install -r requirements_test.txt   # once (Python 3.14)
 scripts/check.sh                   # everything CI runs: ruff, card syntax, pytest
 scripts/check.sh -k validator      # extra arguments go to pytest
 ```

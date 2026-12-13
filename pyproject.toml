@@ -20,6 +20,14 @@ warn_redundant_casts = true
 no_implicit_optional = true
 strict_equality = true
 
+# From Home Assistant 2026.10, `import voluptuous` resolves to probatio at runtime and Home Assistant's
+# type hints name probatio types. The integration keeps importing voluptuous (the minimum Home Assistant
+# in hacs.json has no probatio), so mypy treats it as untyped rather than checking it against the real
+# voluptuous package that is still installed beside probatio.
+[[tool.mypy.overrides]]
+module = ["voluptuous", "voluptuous.*"]
+follow_imports = "skip"
+
 [tool.ruff]
 target-version = "py313"
 line-length = 120
